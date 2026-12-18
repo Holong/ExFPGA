@@ -17,8 +17,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Flow
 
-- Build: Vivado **Tcl non-project mode** in batch (`vivado -mode batch -source <script>.tcl`), scripts live in `imple/`. No GUI `.xpr` projects.
-- Simulation: Vivado **xsim** (`xvlog` → `xelab` → `xsim`), run from `sim/`.
+- Simulation: Vivado **xsim** via `make -C sim TOP=tb_<name>` (compiles all `rtl/*.v` + `sim/tb_<name>.v`). Testbenches must print `TEST PASSED` — the Makefile fails otherwise. `make -C sim wave TOP=...` opens the GUI.
+- Build: Vivado **Tcl non-project mode** via `make -C imple TOP=<top>` → `imple/build/{log,reports,bit,session}/` (shared by all tops, overwritten per build; bitstream is `bit/<top>.bit`, `session/` holds post_synth/opt/place/route `.dcp` checkpoints). `build.tcl` stops before the bitstream if timing fails. `make -C imple program TOP=<top>` programs the board over JTAG. No GUI `.xpr` projects.
+- All `rtl/*.v` files go into every build; there is one shared `constr/constraints.xdc`, so it must match the top being built.
 - Run Vivado/xsim with the working directory inside `imple/` or `sim/` so `.jou`/`.log`/`xsim.dir` don't land in the repo root.
 
 ## RTL conventions
