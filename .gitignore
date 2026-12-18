@@ -1,0 +1,27 @@
+# Vivado
+*.jou
+*.log
+*.str
+.Xil/
+*.dcp
+*.bit
+*.bin
+*.mcs
+*.prm
+*.rpt
+*.ltx
+*.cache/
+*.runs/
+*.hw/
+*.ip_user_files/
+usage_statistics_webtalk.*
+webtalk*
+
+# xsim
+xsim.dir/
+*.wdb
+*.pb
+xelab.*
+xvlog.*
+xsim*.backup.*
+*.vcd
