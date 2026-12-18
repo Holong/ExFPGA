@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PostToolUse hook: lint edited rtl/ Verilog files with Verilator.
 # On lint failure, exits 2 so the messages are fed back to Claude.
-f=$(jq -r '.tool_response.filePath // .tool_input.file_path')case "$f" in
+f=$(jq -r '.tool_response.filePath // .tool_input.file_path')
+case "$f" in
   "$CLAUDE_PROJECT_DIR"/rtl/*.v) ;;
   *) exit 0 ;;
 esac
