@@ -22,6 +22,7 @@ module tb_uart_loopback;
     wire tx;
 
     reg  [7:0] exp_q [0:63];
+    reg  [7:0] got_q [0:63];
     integer    exp_wr = 0;
     integer    got    = 0;
     integer    errors = 0;
@@ -39,12 +40,20 @@ module tb_uart_loopback;
 
     always #(CLK_PERIOD / 2) clk = ~clk;
 
+    // Printable ASCII as itself, anything else as '.'.
+    function [7:0] printable;
+        input [7:0] c;
+        printable = (c >= 8'h20 && c <= 8'h7e) ? c : ".";
+    endfunction
+
     // Send one 8N1 frame with the given bit time and record it as expected.
     task send_byte;
         input [7:0] data;
         input real  bit_ns;
         integer b;
         begin
+            $display("%10.1f us  SEND #%0d  0x%02h '%c'",
+                     $realtime / 1000.0, exp_wr, data, printable(data));
             exp_q[exp_wr] = data;
             exp_wr = exp_wr + 1;
             rx = 1'b0;
@@ -78,13 +87,19 @@ module tb_uart_loopback;
             $display("ERROR: bad stop bit on tx at %0t", $time);
             errors = errors + 1;
         end
+        if (got < 64)
+            got_q[got] = rx_byte;
         if (got >= exp_wr) begin
-            $display("ERROR: unexpected byte 0x%02h at %0t", rx_byte, $time);
+            $display("%10.1f us  RECV #%0d  0x%02h '%c'  ERROR: unexpected byte",
+                     $realtime / 1000.0, got, rx_byte, printable(rx_byte));
             errors = errors + 1;
         end else if (rx_byte !== exp_q[got]) begin
-            $display("ERROR: byte %0d: got 0x%02h, expected 0x%02h",
-                     got, rx_byte, exp_q[got]);
+            $display("%10.1f us  RECV #%0d  0x%02h '%c'  ERROR: expected 0x%02h",
+                     $realtime / 1000.0, got, rx_byte, printable(rx_byte), exp_q[got]);
             errors = errors + 1;
+        end else begin
+            $display("%10.1f us  RECV #%0d  0x%02h '%c'  OK",
+                     $realtime / 1000.0, got, rx_byte, printable(rx_byte));
         end
         got = got + 1;
     end
@@ -95,26 +110,39 @@ module tb_uart_loopback;
         repeat (10) @(posedge clk);
 
         // 1. single bytes with idle gaps
+        $display("--- 1. single bytes with idle gaps");
         send_byte(8'h55, BIT_NS); #(BIT_NS * 15);
         send_byte(8'h00, BIT_NS); #(BIT_NS * 15);
         send_byte(8'hff, BIT_NS); #(BIT_NS * 15);
         send_byte(8'ha5, BIT_NS); #(BIT_NS * 15);
 
         // 2. back-to-back at the nominal rate
+        $display("--- 2. back-to-back bytes at the nominal rate");
         for (i = 0; i < 16; i = i + 1)
             send_byte(i * 8'h11 + 8'h03, BIT_NS);
         #(BIT_NS * 30);
 
         // 3. back-to-back from a sender 1% faster
+        $display("--- 3. back-to-back bytes from a sender 1%% faster");
         for (i = 0; i < 16; i = i + 1)
             send_byte(8'hf0 - i * 8'h0d, BIT_NS * 0.99);
         #(BIT_NS * 30);
 
         // 4. a glitch of a quarter bit must be ignored
+        $display("--- 4. quarter-bit glitch on rx (no byte expected)");
         rx = 1'b0;
         #(BIT_NS / 4);
         rx = 1'b1;
         #(BIT_NS * 30);
+
+        $display("--- summary");
+        $write("SENT (%0d):", exp_wr);
+        for (i = 0; i < exp_wr; i = i + 1)
+            $write(" %02h", exp_q[i]);
+        $write("\nRECV (%0d):", got);
+        for (i = 0; i < got && i < 64; i = i + 1)
+            $write(" %02h", got_q[i]);
+        $write("\n");
 
         if (got != exp_wr) begin
             $display("ERROR: received %0d bytes, expected %0d", got, exp_wr);
