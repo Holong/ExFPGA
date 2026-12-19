@@ -40,6 +40,7 @@ if {[file exists clockInfo.txt]} {
 route_design
 write_checkpoint -force $ses_dir/post_route.dcp
 report_timing_summary -file $rpt_dir/post_route_timing.rpt
+check_timing          -file $rpt_dir/post_route_check_timing.rpt
 report_utilization    -file $rpt_dir/post_route_util.rpt
 report_power          -file $rpt_dir/post_route_power.rpt
 report_drc            -file $rpt_dir/post_route_drc.rpt
