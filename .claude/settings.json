@@ -2,7 +2,6 @@
   "permissions": {
     "ask": [
       "Edit(/constr/**)",
-      "Write(/constr/**)",
       "Bash(git push)",
       "Bash(git push *)"
     ]
