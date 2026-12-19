@@ -1,10 +1,10 @@
-# Vivado non-project build: synthesis -> implementation -> bitstream.
+# Vivado non-project build: synthesis -> place -> route, with reports.
+# The bitstream is written separately by bitstream.tcl from post_route.dcp.
 # Usage: vivado -mode batch -source build.tcl -tclargs <top> <build_dir>
 #
 # Outputs under <build_dir>:
 #   session/  checkpoints (.dcp) after each major step; reopen with open_checkpoint
 #   reports/  timing, utilization, power and DRC reports
-#   bit/      <top>.bit
 # Logs (build/log/) are written by the Makefile via `vivado -log`.
 
 set top       [lindex $argv 0]
@@ -14,8 +14,7 @@ set root      [file normalize [file join [file dirname [info script]] ..]]
 
 set ses_dir $build_dir/session
 set rpt_dir $build_dir/reports
-set bit_dir $build_dir/bit
-file mkdir $ses_dir $rpt_dir $bit_dir
+file mkdir $ses_dir $rpt_dir
 
 read_verilog [glob [file join $root rtl *.v]]
 read_xdc     [file join $root constr $top.xdc]
@@ -45,13 +44,10 @@ report_utilization    -file $rpt_dir/post_route_util.rpt
 report_power          -file $rpt_dir/post_route_power.rpt
 report_drc            -file $rpt_dir/post_route_drc.rpt
 
-# Stop before the bitstream if setup or hold timing is not met.
+# Report timing; bitstream.tcl refuses to write a bitstream if it is not met.
 set wns [get_property SLACK [get_timing_paths -delay_type max]]
 set whs [get_property SLACK [get_timing_paths -delay_type min]]
 puts "Timing: WNS = $wns ns, WHS = $whs ns"
 if {$wns < 0 || $whs < 0} {
-    error "Timing not met (WNS = $wns ns, WHS = $whs ns)"
+    puts "WARNING: timing not met; `make bit` will refuse this result"
 }
-
-# Bitstream
-write_bitstream -force $bit_dir/$top.bit

@@ -1,9 +1,14 @@
 # Vivado non-project build flow.
-#   make            synthesize, implement and write build/bit/<TOP>.bit
-#   make program    program the board over JTAG (rebuilds first if sources changed)
+#   make            synthesize, place and route with reports (same as make impl)
+#   make bit        write build/bit/<TOP>.bit from the routed checkpoint
+#   make program    program the board over JTAG
 #   make clean      remove build outputs
 #   make help       list targets and options
 # Select the top module with TOP, e.g. `make TOP=foo_top`.
+#
+# `make bit` (and `make program`) never re-runs the implementation: it stops
+# with an error if `make impl` has not been run for TOP, or if a source has
+# changed since, so every bitstream comes from a result whose reports you saw.
 #
 # build/log      Vivado logs
 # build/reports  timing / utilization / power / DRC reports
@@ -14,20 +19,25 @@ TOP    ?= uart_loopback_top
 BUILD  := build
 BIT    := $(BUILD)/bit/$(TOP).bit
 SRCS   := $(wildcard ../rtl/*.v) ../constr/$(TOP).xdc
+# Marks that session/post_route.dcp is a finished implementation of TOP.
+ROUTED := $(BUILD)/session/$(TOP).routed
 VIVADO := vivado -mode batch -nojournal -notrace
 
-.PHONY: all bit program clean help
+.PHONY: all impl bit program clean help
 
-all: bit
+all: impl
 
 help:
 	@echo "Usage: make [target] [TOP=<top>]"
 	@echo ""
 	@echo "Targets:"
-	@echo "  all      (default) same as bit"
-	@echo "  bit      synthesize, implement and write build/bit/<TOP>.bit"
-	@echo "           (stops before the bitstream if timing fails)"
-	@echo "  program  program the board over JTAG; rebuilds first if sources changed"
+	@echo "  all      (default) same as impl"
+	@echo "  impl     synthesize, place and route; write reports and checkpoints"
+	@echo "  bit      write build/bit/<TOP>.bit from the routed checkpoint"
+	@echo "           (refuses if timing fails; never re-runs impl: errors if"
+	@echo "           impl was not run for TOP or a source changed since)"
+	@echo "  program  program the board over JTAG with build/bit/<TOP>.bit"
+	@echo "           (runs bit first if needed, under the same rules)"
 	@echo "  clean    remove build outputs"
 	@echo "  help     show this message"
 	@echo ""
@@ -37,13 +47,30 @@ help:
 	@echo "Outputs (build/): log/ reports/ bit/ session/ (post_synth/opt/place/route .dcp)"
 	@echo "Top candidates (rtl/*_top.v): $(basename $(notdir $(wildcard ../rtl/*_top.v)))"
 
-bit: $(BIT)
+impl: $(ROUTED)
 
-$(BIT): $(SRCS) build.tcl
-	@mkdir -p $(BUILD)/log
+# The checkpoints are shared by all tops, so drop every top's mark first.
+$(ROUTED): $(SRCS) build.tcl
+	@mkdir -p $(BUILD)/log $(BUILD)/session
+	@rm -f $(BUILD)/session/*.routed
 	$(VIVADO) -log $(BUILD)/log/build.log -source build.tcl -tclargs $(TOP) $(BUILD)
+	@touch $@
 
-program: $(BIT)
+bit:
+	@test -f $(ROUTED) || { echo "*** No implementation of $(TOP): run 'make impl TOP=$(TOP)' first ***"; exit 1; }
+	@for f in $(SRCS) build.tcl; do \
+	    if [ $$f -nt $(ROUTED) ]; then \
+	        echo "*** $$f changed since the last impl: run 'make impl TOP=$(TOP)' first ***"; exit 1; \
+	    fi; \
+	done
+	@if [ $(BIT) -nt $(ROUTED) ] && [ $(BIT) -nt bitstream.tcl ]; then \
+	    echo "$(BIT) is up to date"; \
+	else \
+	    mkdir -p $(BUILD)/log && \
+	    $(VIVADO) -log $(BUILD)/log/bitstream.log -source bitstream.tcl -tclargs $(TOP) $(BUILD); \
+	fi
+
+program: bit
 	@mkdir -p $(BUILD)/log
 	$(VIVADO) -log $(BUILD)/log/program.log -source program.tcl -tclargs $(BIT)
 

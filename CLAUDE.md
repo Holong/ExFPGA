@@ -19,7 +19,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Flow
 
 - Simulation: Vivado **xsim** via `make -C sim TOP=tb_<name>` (compiles all `rtl/*.v` + `sim/tb_<name>.v`). Testbenches must print `TEST PASSED` — the Makefile fails otherwise. `make -C sim wave TOP=...` opens the GUI.
-- Build: Vivado **Tcl non-project mode** via `make -C imple TOP=<top>` → `imple/build/{log,reports,bit,session}/` (shared by all tops, overwritten per build; bitstream is `bit/<top>.bit`, `session/` holds post_synth/opt/place/route `.dcp` checkpoints). `build.tcl` stops before the bitstream if timing fails. `make -C imple program TOP=<top>` programs the board over JTAG. No GUI `.xpr` projects.
+- Build: Vivado **Tcl non-project mode**, in two steps so reports can be reviewed before a bitstream exists:
+  - `make -C imple impl TOP=<top>` (the default target) runs `build.tcl`: synth → opt → place → route, writing reports and checkpoints. It does not stop on failed timing; it only reports it.
+  - `make -C imple bit TOP=<top>` runs `bitstream.tcl`: opens `session/post_route.dcp` and writes `bit/<top>.bit`, refusing if timing fails. It never re-runs impl: it errors if impl was not run for that top or a source changed since (tracked by `session/<top>.routed`).
+  - `make -C imple program TOP=<top>` programs the board over JTAG (runs `bit` first, same rules).
+  - Outputs go to `imple/build/{log,reports,bit,session}/`, shared by all tops and overwritten per build. No GUI `.xpr` projects.
 - All `rtl/*.v` files go into every build; the only XDC read is `constr/<top>.xdc`, which must exist for the top being built.
 - Run Vivado/xsim with the working directory inside `imple/` or `sim/` so `.jou`/`.log`/`xsim.dir` don't land in the repo root.
 
