@@ -5,7 +5,7 @@
 #   make help       list targets and options
 # Select a testbench with TOP, e.g. `make TOP=tb_foo` (source: sim/tb_foo.v).
 
-TOP      ?= tb_counter
+TOP      ?= tb_uart_loopback
 RTL_SRCS := $(wildcard ../rtl/*.v)
 TB_SRCS  := $(TOP).v
 
@@ -26,7 +26,7 @@ help:
 	@echo "  help     show this message"
 	@echo ""
 	@echo "Options:"
-	@echo "  TOP=<name>  testbench top module, source sim/<name>.v (default: tb_counter)"
+	@echo "  TOP=<name>  testbench top module, source sim/<name>.v (default: tb_uart_loopback)"
 	@echo ""
 	@echo "Testbenches: $(basename $(wildcard tb_*.v))"
 

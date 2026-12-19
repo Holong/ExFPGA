@@ -10,10 +10,10 @@
 # build/bit      bitstreams
 # build/session  checkpoints after synth, opt, place, route (open_checkpoint)
 
-TOP    ?= seg7_timer_top
+TOP    ?= uart_loopback_top
 BUILD  := build
 BIT    := $(BUILD)/bit/$(TOP).bit
-SRCS   := $(wildcard ../rtl/*.v) ../constr/constraints.xdc
+SRCS   := $(wildcard ../rtl/*.v) ../constr/$(TOP).xdc
 VIVADO := vivado -mode batch -nojournal -notrace
 
 .PHONY: all bit program clean help
@@ -32,7 +32,7 @@ help:
 	@echo "  help     show this message"
 	@echo ""
 	@echo "Options:"
-	@echo "  TOP=<name>  top module to build (default: seg7_timer_top)"
+	@echo "  TOP=<name>  top module to build, pins from constr/<name>.xdc (default: uart_loopback_top)"
 	@echo ""
 	@echo "Outputs (build/): log/ reports/ bit/ session/ (post_synth/opt/place/route .dcp)"
 	@echo "Top candidates (rtl/*_top.v): $(basename $(notdir $(wildcard ../rtl/*_top.v)))"

@@ -18,7 +18,7 @@ set bit_dir $build_dir/bit
 file mkdir $ses_dir $rpt_dir $bit_dir
 
 read_verilog [glob [file join $root rtl *.v]]
-read_xdc     [file join $root constr constraints.xdc]
+read_xdc     [file join $root constr $top.xdc]
 
 # Synthesis
 synth_design -top $top -part $part
