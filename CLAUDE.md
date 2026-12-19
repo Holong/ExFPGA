@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Flow
 
-- Simulation: Vivado **xsim** via `make -C sim TOP=tb_<name>` (compiles all `rtl/*.v` + `sim/tb_<name>.v`). Testbenches must print `TEST PASSED` — the Makefile fails otherwise. `make -C sim wave TOP=...` opens the GUI.
+- Simulation: Vivado **xsim** via `make -C sim TOP=tb_<name>` (compiles all `rtl/*.v` + `sim/tb_<name>.v`). Testbenches must print `TEST PASSED` — the Makefile fails otherwise. `make -C sim wave TOP=...` opens the GUI. All sim outputs (logs, `.wdb`, `xsim.dir`) go to `sim/results/`; `make -C sim clean` removes them.
 - Build: Vivado **Tcl non-project mode**, in two steps so reports can be reviewed before a bitstream exists:
   - `make -C imple impl TOP=<top>` (the default target) runs `build.tcl`: synth → opt → place → route, writing reports and checkpoints. It does not stop on failed timing; it only reports it.
   - `make -C imple bit TOP=<top>` runs `bitstream.tcl`: opens `session/post_route.dcp` and writes `bit/<top>.bit`, refusing if timing fails. It never re-runs impl: it errors if impl was not run for that top or a source changed since (tracked by `session/<top>.routed`).
