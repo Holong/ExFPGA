@@ -21,7 +21,10 @@ BIT    := $(BUILD)/bit/$(TOP).bit
 SRCS   := $(wildcard ../rtl/*.v) ../constr/$(TOP).xdc
 # Marks that session/post_route.dcp is a finished implementation of TOP.
 ROUTED := $(BUILD)/session/$(TOP).routed
-VIVADO := vivado -mode batch -nojournal -notrace
+# Lowest CPU priority (Vivado runs several threads) so a build does not
+# starve the terminal or the desktop. `make NICE=` runs at normal priority.
+NICE   ?= nice -n 19
+VIVADO := $(NICE) vivado -mode batch -nojournal -notrace
 # Vivado renames an existing log to *_<pid>.backup.log; each recipe removes
 # its old log first so backups do not pile up.
 

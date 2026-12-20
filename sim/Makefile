@@ -13,6 +13,9 @@ TB_SRCS  := $(abspath $(TOP).v)
 # Xilinx primitives (MMCME2_BASE, BUFG, ...) come from the precompiled
 # unisims_ver library; glbl drives their global set/reset.
 GLBL     := $(abspath $(dir $(shell which xvlog))/../data/verilog/src/glbl.v)
+# Run the tools at the lowest CPU priority so long simulations do not starve
+# the terminal or the desktop. Override with `make NICE=` to run at normal priority.
+NICE     ?= nice -n 19
 
 .PHONY: all compile elab sim wave clean help
 
@@ -37,15 +40,15 @@ help:
 
 compile:
 	mkdir -p $(RES)
-	cd $(RES) && xvlog $(RTL_SRCS) $(TB_SRCS) $(GLBL)
+	cd $(RES) && $(NICE) xvlog $(RTL_SRCS) $(TB_SRCS) $(GLBL)
 
 elab: compile
-	cd $(RES) && xelab $(TOP) glbl -L unisims_ver -s $(TOP) -debug typical
+	cd $(RES) && $(NICE) xelab $(TOP) glbl -L unisims_ver -s $(TOP) -debug typical
 
 # xsim renames an existing log/journal to *_<pid>.backup.*; remove the old
 # ones first so backups do not pile up.
 sim: elab
-	cd $(RES) && rm -f $(TOP).log xsim.jou && xsim $(TOP) -R -log $(TOP).log
+	cd $(RES) && rm -f $(TOP).log xsim.jou && $(NICE) xsim $(TOP) -R -log $(TOP).log
 	@grep -q "TEST PASSED" $(RES)/$(TOP).log || { echo "*** $(TOP): SIMULATION FAILED ***"; exit 1; }
 
 wave: elab
