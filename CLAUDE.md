@@ -32,3 +32,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Verilog-2001 only — no SystemVerilog syntax, files are `.v`.
 - Port names use `i_` (input) / `o_` (output) prefixes, matching the XDC (`i_xtal` 100 MHz clock, `i_rst` = BTNC, active-high).
 - Instance names use a `u_` prefix (e.g. `u_vga_ctrl`).
+
+## Communication
+
+- Reply to the user in Korean.
+- This does not change the language of files: RTL/testbench comments and commit messages stay in English, `docs/` specs stay in Korean.
