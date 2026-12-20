@@ -15,7 +15,9 @@ module vga_palette (
     output reg  [11:0] o_rdata
 );
 
-    reg [11:0] mem [0:255];
+    // Block RAM: write and read clocks differ, and distributed RAM would put
+    // a timed path between the two domains (write -> read register).
+    (* ram_style = "block" *) reg [11:0] mem [0:255];
 
     integer   i;
     reg [7:0] c;
