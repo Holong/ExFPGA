@@ -10,6 +10,9 @@ TOP      ?= tb_uart_loopback
 RES      := results
 RTL_SRCS := $(abspath $(wildcard ../rtl/*.v))
 TB_SRCS  := $(abspath $(TOP).v)
+# Xilinx primitives (MMCME2_BASE, BUFG, ...) come from the precompiled
+# unisims_ver library; glbl drives their global set/reset.
+GLBL     := $(abspath $(dir $(shell which xvlog))/../data/verilog/src/glbl.v)
 
 .PHONY: all compile elab sim wave clean help
 
@@ -34,17 +37,19 @@ help:
 
 compile:
 	mkdir -p $(RES)
-	cd $(RES) && xvlog $(RTL_SRCS) $(TB_SRCS)
+	cd $(RES) && xvlog $(RTL_SRCS) $(TB_SRCS) $(GLBL)
 
 elab: compile
-	cd $(RES) && xelab $(TOP) -s $(TOP) -debug typical
+	cd $(RES) && xelab $(TOP) glbl -L unisims_ver -s $(TOP) -debug typical
 
+# xsim renames an existing log/journal to *_<pid>.backup.*; remove the old
+# ones first so backups do not pile up.
 sim: elab
-	cd $(RES) && xsim $(TOP) -R -log $(TOP).log
+	cd $(RES) && rm -f $(TOP).log xsim.jou && xsim $(TOP) -R -log $(TOP).log
 	@grep -q "TEST PASSED" $(RES)/$(TOP).log || { echo "*** $(TOP): SIMULATION FAILED ***"; exit 1; }
 
 wave: elab
-	cd $(RES) && xsim $(TOP) -gui -tclbatch $(abspath wave.tcl)
+	cd $(RES) && rm -f xsim.log xsim.jou && xsim $(TOP) -gui -tclbatch $(abspath wave.tcl)
 
 clean:
 	rm -rf $(RES) xsim.dir .Xil *.jou *.log *.pb *.wdb webtalk*

@@ -22,6 +22,8 @@ SRCS   := $(wildcard ../rtl/*.v) ../constr/$(TOP).xdc
 # Marks that session/post_route.dcp is a finished implementation of TOP.
 ROUTED := $(BUILD)/session/$(TOP).routed
 VIVADO := vivado -mode batch -nojournal -notrace
+# Vivado renames an existing log to *_<pid>.backup.log; each recipe removes
+# its old log first so backups do not pile up.
 
 .PHONY: all impl bit program clean help
 
@@ -52,7 +54,7 @@ impl: $(ROUTED)
 # The checkpoints are shared by all tops, so drop every top's mark first.
 $(ROUTED): $(SRCS) build.tcl
 	@mkdir -p $(BUILD)/log $(BUILD)/session
-	@rm -f $(BUILD)/session/*.routed
+	@rm -f $(BUILD)/session/*.routed $(BUILD)/log/build.log
 	$(VIVADO) -log $(BUILD)/log/build.log -source build.tcl -tclargs $(TOP) $(BUILD)
 	@touch $@
 
@@ -66,12 +68,12 @@ bit:
 	@if [ $(BIT) -nt $(ROUTED) ] && [ $(BIT) -nt bitstream.tcl ]; then \
 	    echo "$(BIT) is up to date"; \
 	else \
-	    mkdir -p $(BUILD)/log && \
+	    mkdir -p $(BUILD)/log && rm -f $(BUILD)/log/bitstream.log && \
 	    $(VIVADO) -log $(BUILD)/log/bitstream.log -source bitstream.tcl -tclargs $(TOP) $(BUILD); \
 	fi
 
 program: bit
-	@mkdir -p $(BUILD)/log
+	@mkdir -p $(BUILD)/log && rm -f $(BUILD)/log/program.log
 	$(VIVADO) -log $(BUILD)/log/program.log -source program.tcl -tclargs $(BIT)
 
 clean:

@@ -7,7 +7,8 @@ case "$f" in
   *) exit 0 ;;
 esac
 cd "$CLAUDE_PROJECT_DIR" || exit 0
-out=$(verilator --lint-only -Wall --timing -y rtl -y sim "$f" 2>&1) || {
+# lint_stubs: port-only black boxes for Xilinx primitives (MMCME2_BASE, BUFG).
+out=$(verilator --lint-only -Wall --timing -y rtl -y sim -y .claude/hooks/lint_stubs "$f" 2>&1) || {
   echo "$out" >&2
   exit 2
 }
