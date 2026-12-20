@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vivado": {
+      "command": "${VIVADO_MCP:-vivado_mcp}",
+      "args": ["--log", "imple/build/log/vivado_mcp.log"]
+    }
+  }
+}
